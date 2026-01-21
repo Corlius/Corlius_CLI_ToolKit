@@ -1,0 +1,25 @@
+[settings]
+theme = "colorful"
+default_interpreter = "bash"
+
+# Categorys ---------------------------------------------
+# If not specified, categories will use 📂 by default
+[[category]]
+name = "System"
+emoji = "⚙️"
+
+[[category]]
+name = "Development"
+emoji = "💻"
+
+[[category]]
+name = "Media"
+emoji = "🎬"
+
+# Tools -------------------------------------------------
+# Tools are automatically discovered from script/ directories.
+# Add metadata to script files using comments at the beginning:
+#   @name: tool_name
+#   @category: Category Name
+#   @description: Tool description
+#   @interpreter: python3 (optional)

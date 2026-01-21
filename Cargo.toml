@@ -1,17 +1,21 @@
 [package]
 name = "corlius_cli_toolkit"
-version = "0.1.0"
-edition = "2021"
+version = "1.0.0"
+edition = "2024"
 
 [[bin]]
 name = "ctk"
 path = "src/main.rs"
 
 [dependencies]
-clap = { version = "4", features = ["derive"] }
-serde = { version = "1", features = ["derive"] }
-toml = "0.8"
-dialoguer = { version = "0.11", features = ["fuzzy-select"] }
-console = "0.15"
-dirs = "5"
-anyhow = "1"
+clap = { version = "*", features = ["derive"] }
+serde = { version = "*", features = ["derive"] }
+toml = "*"
+dialoguer = { version = "*", features = ["fuzzy-select"] }
+console = "*"
+dirs = "*"
+anyhow = "*"
+rayon = "*"
+regex = "*"
+indicatif = "*"
+num_cpus = "*"

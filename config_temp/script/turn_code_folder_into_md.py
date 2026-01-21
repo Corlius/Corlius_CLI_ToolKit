@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
+# @name: code2md
+# @category: Development
+# @description: 将代码文件夹转换为Markdown文档
+# @interpreter: python3
 """
 将代码文件夹转换为Markdown文档
 """
@@ -110,6 +113,35 @@ def generate_file_tree(folder_path, prefix="", is_last=True):
     return "\n".join(tree_lines)
 
 
+def is_text_file(file_path, sample_size=8192):
+    """检测文件是否为文本文件"""
+    try:
+        with open(file_path, 'rb') as f:
+            chunk = f.read(sample_size)
+            if not chunk:
+                return True  # 空文件视为文本文件
+            
+            # 检查是否包含空字节（二进制文件的标志）
+            if b'\x00' in chunk:
+                return False
+            
+            # 尝试解码为UTF-8
+            try:
+                chunk.decode('utf-8')
+                return True
+            except UnicodeDecodeError:
+                # 尝试其他常见编码
+                try:
+                    chunk.decode('latin-1')
+                    # 检查是否包含过多的非ASCII字符（可能是二进制文件）
+                    non_ascii = sum(1 for byte in chunk if byte > 127)
+                    return non_ascii / len(chunk) < 0.3
+                except:
+                    return False
+    except Exception:
+        return False
+
+
 def get_language_from_extension(file_path):
     """根据文件扩展名获取语言类型"""
     ext = Path(file_path).suffix.lower()
@@ -120,7 +152,17 @@ def should_process_file(file_path):
     """判断文件是否应该被处理"""
     # 排除常见的非代码文件和隐藏文件
     skip_patterns = ['.git', '__pycache__', 'node_modules', '.DS_Store', '.env']
+    skip_extensions = ['.pyc', '.pyo', '.so', '.dll', '.exe', '.bin', '.dat', 
+                      '.jpg', '.jpeg', '.png', '.gif', '.bmp', '.ico', '.svg',
+                      '.mp3', '.mp4', '.avi', '.mov', '.wav', '.flac',
+                      '.zip', '.tar', '.gz', '.rar', '.7z',
+                      '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx']
+    
     file_name = Path(file_path).name
+    
+    # 排除输出文件本身
+    if file_name == 'code.md':
+        return False
     
     if file_name.startswith('.'):
         return False
@@ -129,9 +171,18 @@ def should_process_file(file_path):
         if pattern in file_path:
             return False
     
-    # 只处理有扩展名的代码文件
+    # 检查是否是明确要排除的二进制文件类型
     ext = Path(file_path).suffix.lower()
-    return ext in CODE_EXTENSIONS
+    if ext in skip_extensions:
+        return False
+    
+    # 如果扩展名在已知代码文件列表中，直接接受
+    if ext in CODE_EXTENSIONS:
+        return True
+    
+    # 对于未定义的扩展名，检查是否为文本文件
+    # 无扩展名的文件也会进入此检查
+    return is_text_file(file_path)
 
 
 def scan_code_files(folder_path):
@@ -237,17 +288,58 @@ def generate_markdown(folder_path):
         return False
 
 
+# 清理路径字符串，处理终端拖拽时可能出现的引号和转义符号
+def clean_path(path: str) -> str:
+    
+    if not path:
+        return path
+    
+    # 去除首尾空白
+    path = path.strip()
+    
+    # 处理带引号的路径
+    # 如果路径被单引号或双引号包围，去除它们
+    if len(path) >= 2:
+        if (path.startswith("'") and path.endswith("'")) or \
+           (path.startswith('"') and path.endswith('"')):
+            path = path[1:-1]
+    
+    # 处理转义字符
+    # 在macOS/Linux/Unix中，常见的转义字符包括空格、括号、特殊字符等
+    # 将 \x 转换为 x（其中x是被转义的字符）
+    escape_chars = [' ', '(', ')', '[', ']', '{', '}', '&', ';', '<', '>', 
+                   '|', '*', '?', '!', '$', '`', '"', "'", '\\', '#', '~']
+    
+    for char in escape_chars:
+        escaped = '\\' + char
+        if escaped in path:
+            path = path.replace(escaped, char)
+    
+    return path
+
+
 def main():
     """主函数"""
+    folder_path = None
+    
     if len(sys.argv) > 1:
-        # 使用命令行参数
-        folder_path = sys.argv[1]
-    else:
-        # 交互式输入
-        folder_path = input("请输入要转换的文件夹路径: ").strip()
-        if not folder_path:
-            print("错误: 文件夹路径不能为空")
-            sys.exit(1)
+        # 尝试获取命令行参数
+        potential_path = clean_path(sys.argv[1])
+        if os.path.isdir(potential_path):
+            folder_path = potential_path
+        else:
+            print(f"警告: '{potential_path}' 不是一个有效的文件夹路径")
+    
+    if folder_path is None:
+        # 要求输入
+        while True:
+            folder_path = clean_path(input("请输入要转换的文件夹路径: "))
+            if folder_path and os.path.isdir(folder_path):
+                break
+            elif folder_path:
+                print(f"错误: '{folder_path}' 不是一个有效的文件夹，请重新输入")
+            else:
+                print("错误: 文件夹路径不能为空")
     
     success = generate_markdown(folder_path)
     sys.exit(0 if success else 1)

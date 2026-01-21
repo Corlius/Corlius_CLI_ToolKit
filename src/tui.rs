@@ -13,8 +13,8 @@ pub fn show_menu(config: &Config) -> Result<Option<&Tool>> {
     let mut tool_refs: Vec<Option<&Tool>> = Vec::new();
     let mut selectable: Vec<bool> = Vec::new();
 
-    let mut categories: Vec<_> = groups.keys().collect();
-    categories.sort();
+    // 按 config.toml 中的类别顺序排列
+    let categories: Vec<&String> = config.categories.iter().filter(|c| groups.contains_key(&c.name)).map(|c| &c.name).collect();
 
     // 计算工具名称和类型标签的最大宽度以进行对齐
     let mut max_name_len = 0;
@@ -207,9 +207,8 @@ pub fn print_list(config: &Config) {
     let name_style = Style::new().bold().green();
     let type_style = Style::new().dim();
 
-    // 类别排序
-    let mut categories: Vec<_> = groups.keys().collect();
-    categories.sort();
+    // 按 config.toml 中的类别顺序排列
+    let categories: Vec<&String> = config.categories.iter().filter(|c| groups.contains_key(&c.name)).map(|c| &c.name).collect();
 
     for category in categories {
         let tools = &groups[category];
@@ -218,9 +217,9 @@ pub fn print_list(config: &Config) {
 
         for tool in tools {
             let type_label = match tool.tool_type {
-                crate::config::ToolType::Binary => "Binary",
+                crate::config::ToolType::Rust => "Rust",
                 crate::config::ToolType::Shell => "Shell",
-                crate::config::ToolType::Script => tool.interpreter.as_deref().unwrap_or("Script"),
+                crate::config::ToolType::Python => tool.interpreter.as_deref().unwrap_or("Python"),
             };
 
             println!(
